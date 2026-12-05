@@ -91,6 +91,12 @@ ACCENT_LEAD=$(printf '\303')
 accented=""
 while IFS= read -r f; do
   [ -f "$f" ] || continue
+  # The prumo gate is a byte-for-byte copy from guedesdiogo/prumo, in Portuguese
+  # by design. Only this check skips it, by exact path: the forbidden references
+  # above still scan it.
+  case "$f" in
+    .github/workflows/portao.yml | .github/scripts/portao.mjs | .github/scripts/regua.mjs) continue ;;
+  esac
   # -a, not -I: a file wrongly judged "binary" would be skipped, and a silently
   # skipped file is exactly the leak this gate exists to catch.
   if out=$(LC_ALL=C grep -n -a -H -- "$ACCENT_LEAD" "$f" 2>/dev/null); then
