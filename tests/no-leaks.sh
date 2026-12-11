@@ -159,7 +159,7 @@ if git rev-parse --git-dir >/dev/null 2>&1 && git log -1 >/dev/null 2>&1; then
   while IFS= read -r raw; do
     [ -n "$raw" ] || continue
     needle=$(printf '%s' "$raw" | tr -d '|')
-    if printf '%s' "$authors" | grep -q -i -- "$needle"; then
+    if grep -q -i -- "$needle" <<<"$authors"; then
       bad="$bad$needle "
     fi
   done <<NEEDLES2
