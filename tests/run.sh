@@ -976,7 +976,7 @@ assert_true "skill: names 8+ commands (proves the extraction is not silently emp
 UNKNOWN=""
 while IFS= read -r c; do
   [ -n "$c" ] || continue
-  printf '%s\n' "$DISPATCH" | grep -qx "$c" || UNKNOWN="$UNKNOWN $c"
+  grep -qx "$c" <<<"$DISPATCH" || UNKNOWN="$UNKNOWN $c"
 done <<NAMED_EOF
 $NAMED
 NAMED_EOF
