@@ -1,58 +1,73 @@
-# O portão do prumo (S2a): a check run prumo/portao, que o app da CI publica no head de cada PR
-# aberto para a branch padrão, e o atualizador dos PRs armados atrás dela. Copie para
-# .github/workflows/portao.yml, com o exemplos/github/scripts/portao.mjs e o regua.mjs em
-# .github/scripts/ e o exemplos/qualidade/portao.json em .prumo/qualidade/. O plano é o
-# docs/designs/servidor-construcao.md do prumo, seção 2, com a prova do aperto do
-# docs/designs/catraca.md, seção 13.
+# The prumo's gate (S2a): the prumo/portao check run, which the CI app publishes on the head of
+# each PR open against the default branch, and the updater of the PRs armed behind it. Copy it to
+# .github/workflows/portao.yml, with exemplos/github/scripts/portao.mjs and regua.mjs in
+# .github/scripts/ and exemplos/qualidade/portao.json in .prumo/qualidade/. The plan is the prumo's
+# docs/designs/servidor-construcao.md, section 2, with the proof of the tightening in
+# docs/designs/catraca.md, section 13.
 #
-# O catraca.mjs em .github/scripts/ é opcional: com ele, o portão liga a trava do código movido no
-# glob, que tira da ordem-do-owner o features/globs.json do verify-<app> quando o PR só acrescenta o
-# arquivo novo com o código tirado da mesma página (docs/designs/verificacao.md, seção 10). Sem ele,
-# esse arquivo continua protegido, e o portão não quebra.
+# catraca.mjs in .github/scripts/ is optional: with it, the gate turns on the guard of code moved
+# into the glob, which takes the features/globs.json of verify-<app> out of the protegido warning when
+# the PR only adds the new file with the code taken from the same page (docs/designs/verificacao.md,
+# section 10). Without it, that file stays protected, and the gate does not break.
 #
-# O freio.mjs em .github/scripts/ também é opcional (S9, o docs/designs/freio.md do prumo): com ele, o
-# portão lê pela API do Actions o último run decidido da main do smoke-producao.yml, do
-# conformidade.yml e do verificador.yml e liga o freio automático em todo PR aberto: a trava
-# freio-producao, quando o /health da última release fica vermelho; a freio-conformidade, quando a
-# linha 1 da conformidade pausa, até o smoke do lab decidir verde depois do run dela, e quando a linha 4
-# pausa com o «CI passed» da ponta da main vermelho; e a freio-lab, quando o prumo/smoke do lab dá uma
-# página na classe roteiro. Passam o revert verificado (a label revert, posta por um dono), a
-# ordem-do-owner posta depois do começo do freio, na linha 4 o PR que deixa verdes os testes da main e,
-# na freio-lab, o PR cujo prumo/verificador dá verdes as páginas vermelhas. A parte do lab lê os
-# registros da S6 com o verificador.mjs ao lado; sem ele, o lab fica sem dados, e o resumo diz isso. Sem
-# o freio.mjs, o portão segue sem o freio automático e diz isso no resumo. O token da avaliação pede a
-# permissão actions de leitura: o app da CI de um projeto sem ela faz o create-github-app-token falhar,
-# e o app precisa ganhá-la antes da cópia.
+# freio.mjs in .github/scripts/ is optional too (S9, the prumo's docs/designs/freio.md): with it,
+# the gate reads through the Actions API the last decided main run of smoke-producao.yml,
+# conformidade.yml and verificador.yml and turns on the automatic brake on every open PR: the
+# freio-producao guard, when the /health of the last release turns red; freio-conformidade, when
+# line 1 of the conformance pauses, until the lab smoke decides green after its run, and when line 4
+# pauses with the «CI passed» of the tip of main red; and freio-lab, when the lab's prumo/smoke
+# gives a page in the roteiro class. What passes: the verified revert (the revert label, added by an
+# owner), the ordem-do-owner added after the brake started, on line 4 the PR that turns the main
+# tests green and, on freio-lab, the PR whose prumo/verificador turns the red pages green. The lab
+# part reads the S6 records with verificador.mjs alongside; without it, the lab has no data, and
+# the summary says so. Without freio.mjs, the gate goes on without the automatic brake and says so
+# in the summary. The evaluation token asks for the actions read permission: the CI app of a
+# project without it makes create-github-app-token fail, and the app has to get it before the copy.
 #
-# Com o lab vermelho, o job Smoke de novo dispara o verificador.yml na main na varredura de cada hora e
-# no push da main, para o freio do lab sair logo depois da correção (D-S9-10). Ele só tem o actions:
-# write do GITHUB_TOKEN, sem checkout e sem environment.
+# With the lab red, the Smoke de novo job dispatches verificador.yml on main in each hourly sweep
+# and on each push to main, so that the lab brake lifts soon after the fix (D-S9-10). It has only
+# the actions: write of GITHUB_TOKEN, with no checkout and no environment.
 #
-# Precisa do environment prumo-ci, só com a regra branch:main, com o segredo PRUMO_CI_CHAVE (a chave
-# privada do app da CI) e a variável PRUMO_CI_CLIENT_ID. As variáveis do repo PRUMO_DONOS (as contas
-# que dão a ordem-do-owner), PRUMO_AUTOMERGE (pausado liga o freio manual), PRUMO_APERTO (desligado tira a
-# exceção do aperto) e PRUMO_FREIO (desligado desliga o freio automático, D-S9-12) chegam pelo env. O ruleset exige a check run prumo/portao do app da CI.
-# Num repo público, o pull_request_target só roda com a política de eventos prumo: portão do repo,
-# a do exemplos/github/politica-portao.json do prumo (docs/designs/servidor-distribuicao.md, A5).
+# It needs the prumo-ci environment, with only the branch:main rule, with the PRUMO_CI_CHAVE secret
+# (the CI app's private key) and the PRUMO_CI_CLIENT_ID variable. The repo variables PRUMO_DONOS
+# (the accounts that give the ordem-do-owner and, with PRUMO_AUTOMERGE=ligado, sign the Review),
+# PRUMO_AUTOMERGE (pausado turns on the manual brake; ligado turns on the gate's merge, D59),
+# PRUMO_APERTO (desligado removes the tightening exception) and PRUMO_FREIO (desligado turns off the
+# automatic brake, D-S9-12) arrive through env. The ruleset requires the prumo/portao check run of
+# the CI app. In a public repo, pull_request_target runs only with the repo's events policy
+# prumo: portão, the one in the prumo's exemplos/github/politica-portao.json
+# (docs/designs/servidor-distribuicao.md, A5).
 #
-# A job roda a versão da main em todo gatilho: o pull_request_target e o workflow_run rodam o
-# workflow da branch padrão, e o environment recusa qualquer outro ref. Ela não faz checkout do head
-# de um PR e não executa nada dele: lê tudo pela API, com o token do app.
+# With PRUMO_AUTOMERGE=ligado (D59, the prumo's docs/designs/automerge-padrao.md), the gate holds each PR
+# with the revisao guard until an approved Review by an account of PRUMO_DONOS covers its changed lines,
+# and the Merge the oldest ready PR step merges (squash), with a CI app token that also writes issues, so
+# that the merge closes the issues the PR closes, the oldest PR that meets
+# the merge conditions: the Review, «CI passed» and the other checks of the head green, every conversation
+# resolved, up to date with main, no merge:manual, and no file under .github/workflows/ or the root
+# CLAUDE.md. A merge by the app starts the push workflows of main. A Review comment starts a run
+# (issue_comment), so the merge does not wait for the hourly sweep.
+#
+# The job runs the main version on every trigger: pull_request_target and workflow_run run the
+# default branch's workflow, and the environment refuses any other ref. It does not check out a
+# PR's head and runs nothing from it: it reads everything through the API, with the app's token.
 name: Portão
 
 on: # zizmor: ignore[dangerous-triggers] a job roda a versão da main e não faz checkout do head
   pull_request_target:
     types: [opened, reopened, synchronize, edited, labeled, unlabeled, ready_for_review, auto_merge_enabled]
-  # Reconta o teto do Auto-fix e chama o atualizador quando os checks de um PR terminam, e lê de novo
-  # as fontes do freio automático quando elas terminam.
+  # Recounts the Auto-fix cap and calls the updater when a PR's checks finish, and reads the
+  # automatic brake's sources again when they finish.
   workflow_run:
     workflows: [CI, Revisão IA, Smoke da produção, Conformidade, Verificador]
     types: [completed]
-  # Um merge deixa os outros PRs para trás.
+  # A merge leaves the other PRs behind.
   push:
     branches: [main]
-  # O freio em até uma hora, a check run renovada antes dos 14 dias do stale e a config nova da main
-  # nos PRs abertos.
+  # A Review comment, for the gate's merge (D59). Only created: an edited Review does not count.
+  issue_comment:
+    types: [created]
+  # The brake within an hour, the check run renewed before the 14 days of stale, and the new main
+  # config on the open PRs.
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
@@ -62,23 +77,28 @@ permissions: {}
 jobs:
   portao:
     name: Portão
-    # No projeto com a vaga do portão na VPS, a cópia troca só esta linha por
-    # runs-on: [self-hosted, portao] (seção 2.9 do plano).
+    # In a project with the gate's slot on the VPS, the copy changes only this line to
+    # runs-on: [self-hosted, portao] (section 2.9 of the plan).
+    # Only a cost filter: a substring of PRUMO_DONOS passes, and the gate itself decides who signs.
+    if: >-
+      github.event_name != 'issue_comment' ||
+      (contains(vars.PRUMO_DONOS, github.event.comment.user.login) &&
+      (startsWith(github.event.comment.body, '**Revisão**') || startsWith(github.event.comment.body, '**Review**')))
     runs-on: ubuntu-slim
     timeout-minutes: 10
-    # Só para o checkout, que lê o repo com o GITHUB_TOKEN: num repo privado, sem o contents, o fetch
-    # responde «repository not found». O script não usa o GITHUB_TOKEN.
+    # Only for the checkout, which reads the repo with GITHUB_TOKEN: in a private repo, without
+    # contents, the fetch answers «repository not found». The script does not use GITHUB_TOKEN.
     permissions:
       contents: read
     environment:
       name: prumo-ci
       deployment: false
-    # Uma avaliação por vez, e a pendente mais nova substitui a mais velha: ela reavalia todos os PRs
-    # com o estado de quando começa.
+    # One evaluation at a time, and the newest pending one replaces the oldest: it re-evaluates
+    # every PR with the state from when it starts.
     concurrency:
       group: portao
       cancel-in-progress: false
-    # O estado do smoke do lab que a avaliação leu: vermelho, verde ou sem-dados.
+    # The state of the lab smoke that the evaluation read: vermelho, verde or sem-dados.
     outputs:
       freio_lab: ${{ steps.avaliar.outputs.freio_lab }}
     steps:
@@ -90,7 +110,7 @@ jobs:
             .prumo/qualidade/
           sparse-checkout-cone-mode: false
 
-      - name: Token da avaliação
+      - name: Evaluation token
         id: token-avaliacao
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
@@ -102,7 +122,7 @@ jobs:
           permission-issues: read
           permission-actions: read
 
-      - name: Avalia os PRs abertos
+      - name: Evaluate the open PRs
         id: avaliar
         env:
           GH_TOKEN: ${{ steps.token-avaliacao.outputs.token }}
@@ -113,7 +133,7 @@ jobs:
           PRUMO_FREIO: ${{ vars.PRUMO_FREIO }}
         run: node .github/scripts/portao.mjs avaliar
 
-      - name: Token do atualizador
+      - name: Updater token
         id: token-atualizador
         if: steps.avaliar.outputs.candidatos != '[]'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -123,16 +143,40 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
 
-      - name: Atualiza o PR armado mais antigo
-        if: steps.avaliar.outputs.candidatos != '[]'
+      # The output mesclar exists only with PRUMO_AUTOMERGE=ligado (D59). The merge has a token of its own:
+      # GitHub closes the issues a PR closes (Closes #N) in the name of whoever merges, and an app that
+      # only reads issues merges and leaves them open. Only this step asks for issues: write, so the CI
+      # app needs Issues: Read and write before PRUMO_AUTOMERGE=ligado, and a repo with the switch off
+      # does not need it.
+      - name: Merge token
+        id: token-mesclar
+        if: steps.avaliar.outputs.mesclar != '' && steps.avaliar.outputs.mesclar != '[]'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.PRUMO_CI_CLIENT_ID }}
+          private-key: ${{ secrets.PRUMO_CI_CHAVE }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
+      - name: Merge the oldest ready PR
+        id: mesclar
+        if: steps.avaliar.outputs.mesclar != '' && steps.avaliar.outputs.mesclar != '[]'
+        env:
+          GH_TOKEN: ${{ steps.token-mesclar.outputs.token }}
+          MESCLAR: ${{ steps.avaliar.outputs.mesclar }}
+        run: node .github/scripts/portao.mjs mesclar
+
+      - name: Update the oldest armed PR
+        if: steps.avaliar.outputs.candidatos != '[]' && steps.mesclar.outputs.mesclou != 'true'
         env:
           GH_TOKEN: ${{ steps.token-atualizador.outputs.token }}
           CANDIDATOS: ${{ steps.avaliar.outputs.candidatos }}
         run: node .github/scripts/portao.mjs atualizar
 
-  # O smoke do lab de novo, com o freio do lab ligado (D-S9-10): o workflow_dispatch é um dos dois
-  # eventos que o GITHUB_TOKEN dispara, e a concorrência do verificador.yml deixa um smoke rodando e um
-  # na fila, no máximo.
+  # The lab smoke again, with the lab brake on (D-S9-10): workflow_dispatch is one of the two events
+  # that GITHUB_TOKEN triggers, and the concurrency of verificador.yml leaves at most one smoke
+  # running and one in the queue.
   smoke-de-novo:
     name: Smoke de novo
     needs: portao
@@ -142,7 +186,7 @@ jobs:
     permissions:
       actions: write
     steps:
-      - name: Dispara o verificador.yml na main
+      - name: Dispatch verificador.yml on main
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run verificador.yml --ref main -R "$GITHUB_REPOSITORY"
