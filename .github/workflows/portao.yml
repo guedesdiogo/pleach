@@ -79,10 +79,17 @@ jobs:
     name: Portão
     # In a project with the gate's slot on the VPS, the copy changes only this line to
     # runs-on: [self-hosted, portao] (section 2.9 of the plan).
-    # Only a cost filter: a substring of PRUMO_DONOS passes, and the gate itself decides who signs.
+    # Only a cost filter: a login that is a whole entry of PRUMO_DONOS, the entries separated by commas
+    # or spaces, in any letter case (contains ignores case). An entry after a newline or a tab, or a
+    # value with whitespace at its start or end, misses this fast path and waits for the hourly run.
+    # The gate itself decides who signs.
     if: >-
       github.event_name != 'issue_comment' ||
-      (contains(vars.PRUMO_DONOS, github.event.comment.user.login) &&
+      (github.event.comment.user.login != '' &&
+      (contains(format(',{0},', vars.PRUMO_DONOS), format(',{0},', github.event.comment.user.login)) ||
+      contains(format(',{0},', vars.PRUMO_DONOS), format(',{0} ', github.event.comment.user.login)) ||
+      contains(format(',{0},', vars.PRUMO_DONOS), format(' {0},', github.event.comment.user.login)) ||
+      contains(format(',{0},', vars.PRUMO_DONOS), format(' {0} ', github.event.comment.user.login))) &&
       (startsWith(github.event.comment.body, '**Revisão**') || startsWith(github.event.comment.body, '**Review**')))
     runs-on: ubuntu-slim
     timeout-minutes: 10
